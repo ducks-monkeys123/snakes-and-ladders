@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snakes and Ladders Quiz</title>
+<meta name="description" content="A snakes and ladders quiz game for teams, played on one shared screen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Lilita+One&display=swap">
+<style>
+/* VOICE a lively team game, read from across a room
+   IDEA a boxed board game: royal blue board, gold lid beside it
+   PICTURE the board itself, filling the stage
+   COLOUR navy ground, royal squares, gold panel, sky snakes
+   TYPE Lilita One + Figtree
+   LAYOUT board left, gold host panel right; stacked on phones */
+:root{color-scheme:light;--navy:#071d49;--deep:#0b2a66;--royal:#1b4aa3;--gold:#ffc72c;--pale:#ffe08a;--sky:#7cc4ff;--disp:'Lilita One','Arial Black',sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--navy);font:500 17px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}
+h1,h2{font-family:var(--disp);font-weight:400;line-height:1.05;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 2px var(--navy)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,27vw,520px);height:100%}
+#stage{position:relative;padding:clamp(10px,1.6vw,28px);height:100%;overflow:hidden}
+#board{display:block;width:100%;height:100%}
+#card{position:absolute;inset:clamp(10px,1.6vw,28px);background:#fff;border:clamp(6px,.7vw,12px) solid var(--gold);border-radius:24px;display:flex;flex-direction:column;overflow:hidden}
+#card header{display:flex;align-items:center;gap:14px;padding:clamp(10px,1.3vw,22px) clamp(16px,2.4vw,44px) 0;font:400 clamp(20px,2.1vw,38px)/1.1 var(--disp)}
+#qbox{flex:1 1 0;min-height:0;display:flex;align-items:center;padding:clamp(8px,1.2vw,22px) clamp(16px,2.4vw,44px);overflow:hidden}
+#qtext{width:100%;font-weight:800;line-height:1.24;text-wrap:pretty;overflow-wrap:anywhere}
+#abox{background:var(--navy);color:var(--gold);padding:clamp(10px,1.5vw,28px) clamp(16px,2.4vw,44px);display:grid;gap:2px}
+#abox span{font-size:clamp(15px,1.2vw,22px);font-weight:700;color:#fff}
+#atext{font:400 clamp(24px,3.5vw,66px)/1.08 var(--disp);overflow-wrap:anywhere;text-wrap:balance}
+#win{position:absolute;inset:0;display:grid;place-items:center;background:rgb(7 29 73/.82);padding:20px}
+#win div{background:var(--gold);border-radius:28px;padding:clamp(22px,3.4vw,64px);text-align:center;display:grid;gap:12px;justify-items:center;max-width:90%}
+#win h2{font-size:clamp(34px,5vw,92px);overflow-wrap:anywhere}
+#win svg{width:clamp(90px,11vw,200px);height:auto}
+.swatch{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid var(--navy);display:grid;place-items:center;font:400 17px/1 var(--disp);color:var(--navy)}
+</style>
+<main id="app">
+<section id="stage" aria-label="Game board">
+  <svg id="board" role="img" aria-label="Snakes and ladders board"></svg>
+  <div id="card" hidden>
+    <header><span class="swatch" id="cardsw"></span><span id="cardteam"></span></header>
+    <div id="qbox"><div id="qtext" aria-live="polite"></div></div>
+    <div id="abox" hidden><span>Answer</span><div id="atext" aria-live="polite"></div></div>
+  </div>
+  <div id="win" hidden><div><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M14 82L6 26l28 22L60 8l26 40 28-22-8 56z" fill="#fff" stroke="#071d49" stroke-width="7" stroke-linejoin="round"/><path d="M14 90h92" stroke="#071d49" stroke-width="10" stroke-linecap="round"/><circle cx="60" cy="62" r="8" fill="#1b4aa3"/><circle cx="33" cy="66" r="5" fill="#1b4aa3"/><circle cx="87" cy="66" r="5" fill="#1b4aa3"/></svg><h2 id="wintext"></h2></div></div>
+</section>
+<style>
+#panel{background:var(--gold);height:100%;display:flex;flex-direction:column;overflow:hidden}
+.scroll{flex:1 1 0;min-height:0;overflow-y:auto;padding:clamp(16px,1.7vw,32px);display:flex;flex-direction:column;gap:clamp(14px,1.5vw,26px)}
+.foot{padding:14px clamp(16px,1.7vw,32px);border-top:3px solid var(--navy);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font-size:clamp(32px,2.9vw,54px)}
+.btn{min-height:46px;padding:8px 16px;border:3px solid var(--navy);border-radius:14px;background:transparent;font-weight:800;cursor:pointer;line-height:1.15}
+.btn:hover{background:var(--pale)}
+.btn:active{transform:translateY(2px)}
+.big{width:100%;min-height:clamp(64px,5vw,96px);background:var(--navy);color:#fff;font:400 clamp(25px,2vw,38px)/1.1 var(--disp);border-radius:18px}
+.big:hover{background:var(--royal)}
+.field{display:grid;gap:8px;border:0;padding:0;margin:0}
+.field>label,.field>legend,.field>b{font-weight:800;font-size:19px;padding:0}
+.row{display:flex;gap:10px;align-items:center}
+input[type=text],input[type=number],textarea{width:100%;min-height:46px;padding:8px 12px;border:3px solid var(--navy);border-radius:12px;background:#fff}
+#n{width:118px;flex:none;font:400 34px/1 var(--disp);text-align:center;min-height:58px;appearance:textfield;-moz-appearance:textfield}
+#n::-webkit-inner-spin-button{appearance:none}
+input[type=range]{appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--navy)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:34px;height:34px;margin-top:-11px;border-radius:50%;background:#fff;border:6px solid var(--royal)}
+input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:var(--navy)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:6px solid var(--royal)}
+.sq{width:46px;padding:0;flex:none;font-size:24px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick label{display:flex;gap:9px;align-items:center;min-height:46px;padding:6px 12px;border:3px solid var(--navy);border-radius:14px;font-weight:700;line-height:1.15;cursor:pointer}
+.pick label:has(:checked){background:var(--navy);color:#fff}
+.pick input{accent-color:var(--gold);width:20px;height:20px;margin:0;flex:none}
+textarea{min-height:150px;resize:vertical;font-size:16px}
+#teams{display:grid;gap:8px}
+#score{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#score li{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:14px;font-weight:800;font-size:clamp(18px,1.35vw,26px)}
+#score li span:nth-child(2){flex:1;overflow-wrap:anywhere;line-height:1.15}
+#score li span:last-child{white-space:nowrap}
+#score li.on{background:var(--navy);color:#fff}
+#act{display:grid;gap:12px;margin-top:auto}
+#act h2{font-size:clamp(27px,2.3vw,44px);overflow-wrap:anywhere}
+#note{font-weight:700;font-size:clamp(17px,1.2vw,22px);min-height:1.45em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#right{background:#0b6b3a}#right:hover{background:#0d8046}
+#wrong{background:#a51d2d}#wrong:hover{background:#c02437}
+#die{width:clamp(84px,7vw,136px);height:auto;display:block;flex:none}
+.foot .btn{padding:8px 13px}
+@media(max-height:860px) and (min-width:861px){#play h1{display:none}#play .scroll{gap:10px;padding-block:14px}#score{gap:2px}#score li{padding:5px 10px}#act{gap:9px}.foot{padding-block:10px}}
+#die.go{animation:shake .18s linear infinite}
+@keyframes shake{0%{transform:rotate(-9deg)}50%{transform:rotate(8deg) translateY(-6px)}100%{transform:rotate(-9deg)}}
+.six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.six .btn{padding:0;font:400 24px/1 var(--disp)}
+@media(max-width:860px){
+ html,body{height:auto}
+ #app{grid-template-columns:minmax(0,1fr);height:auto}
+ #stage{height:auto;aspect-ratio:var(--ar,1.2);min-height:330px;max-height:68vh;width:100%}
+ #stage.q{aspect-ratio:auto;height:min(68vh,520px);min-height:420px}
+ #panel{height:auto}
+ .scroll{overflow:visible;flex:none}
+ .foot{position:sticky;bottom:0;background:var(--gold)}
+ #play .foot{position:static}
+ #act{order:-1;margin:0}
+ #play h1{display:none}
+}
+</style>
+<aside id="panel" aria-label="Host controls">
+  <form id="setup" style="display:contents">
+    <div class="scroll">
+      <h1>Snakes &amp; Ladders</h1>
+      <div class="field">
+        <label for="n">How many boxes?</label>
+        <div class="row"><input id="n" type="number" min="20" max="100" step="1" inputmode="numeric"><input id="nr" type="range" min="20" max="100" step="1" aria-label="Number of boxes"></div>
+        <p id="est"></p>
+        <button class="btn" type="button" id="mix">Move the snakes and ladders</button>
+      </div>
+      <div class="field"><b id="tl">Teams</b><div id="teams" role="group" aria-labelledby="tl"></div><button class="btn" type="button" id="addt">Add a team</button></div>
+      <fieldset class="field"><legend>If the answer is wrong</legend><div class="pick"><label><input type="radio" name="wr" value="0" id="wr0">Stay on the same box</label><label><input type="radio" name="wr" value="1" id="wr1">Go back 1 box</label></div></fieldset>
+      <div class="field">
+        <b>Questions</b><p id="qinfo" aria-live="polite"></p>
+        <div class="row" style="flex-wrap:wrap"><button class="btn" type="button" id="qopen" aria-expanded="false">Paste a new list</button><button class="btn" type="button" id="qmix" hidden>Put all back in the pile</button></div>
+        <div id="qedit" class="field" hidden><label for="qpaste" style="font-size:17px">Copy the rows from your spreadsheet, headings included, and paste them here. Or type one per line: question | answer</label><textarea id="qpaste" spellcheck="false"></textarea><button class="btn" type="button" id="quse">Use this list</button></div>
+      </div>
+    </div>
+    <div class="foot"><button class="btn big" id="start">Start game</button><button class="btn" type="button" id="back" style="width:100%" hidden>Back to the current game</button></div>
+  </form>
+  <div id="play" style="display:contents" hidden>
+    <div class="scroll">
+      <h1>Snakes &amp; Ladders</h1>
+      <ol id="score" aria-label="Teams"></ol>
+      <div id="act">
+        <p id="note" aria-live="polite"></p>
+        <h2 id="turn"></h2>
+        <div data-p="ready"><button class="btn big" id="show">Show question</button></div>
+        <div data-p="question" style="display:grid;gap:12px"><button class="btn big" id="reveal">Reveal answer</button><button class="btn" id="swap">Swap for another question</button></div>
+        <div data-p="answer" class="two"><button class="btn big" id="right">Right</button><button class="btn big" id="wrong">Wrong</button></div>
+        <div data-p="dice" style="display:grid;gap:12px"><div class="row"><svg id="die" viewBox="0 0 100 100" role="img" aria-label="Dice"></svg><button class="btn big" id="roll">Roll the dice</button></div><p style="font-weight:700" id="rl">Using a real dice? Tap the number you rolled.</p><div class="six" role="group" aria-labelledby="rl"></div></div>
+        <div data-p="over" style="display:grid;gap:12px"><button class="btn big" id="again">Play again</button></div>
+      </div>
+    </div>
+    <div class="foot"><button class="btn" id="undo">Undo</button><button class="btn" id="newg">New game</button><button class="btn" id="full" hidden>Full screen</button><span id="left" style="font-weight:700;margin-left:auto"></span></div>
+  </div>
+</aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='snl-quiz-v1',C=70,COL=['#ff6b6b','#ffffff','#4ade80','#ff9d3c','#ff9ee0','#c4a1ff'],rnd=n=>Math.floor(Math.random()*n),calm=matchMedia('(prefers-reduced-motion:reduce)');
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- questions ---------- */
+function cells(t){
+  t=t.replace(/\r\n?/g,'\n').replace(/^﻿/,'');
+  const plain=()=>t.split('\n').map(l=>l.split('\t'));
+  const out=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"'&&f==='')q=true;
+    else if(c==='\t'){r.push(f);f=''}
+    else if(c==='\n'){r.push(f);out.push(r);r=[];f=''}
+    else f+=c}
+  if(q)return plain();
+  r.push(f);out.push(r);return out;
+}
+function parse(t){
+  const clean=s=>(s||'').replace(/\s+/g,' ').trim();
+  let rows=cells(t).map(r=>r.map(clean)).filter(r=>r.some(Boolean));
+  if(!rows.some(r=>r.length>1))rows=rows.map(r=>{const i=r[0].lastIndexOf('|');return i<0?[r[0],'']:[clean(r[0].slice(0,i)),clean(r[0].slice(i+1))]});
+  if(!rows.length)return{list:[],rep:0,blank:0};
+  const h=rows[0];let qi=h.findIndex(x=>/^(questions?|tanong|mga tanong)$/i.test(x)),ai=h.findIndex(x=>/^((correct |tamang )?(answers?|sagot))$/i.test(x));
+  if(qi>=0)rows=rows.slice(1);
+  else{const w=Math.max(...rows.map(r=>r.length)),len=[...Array(w)].map((_,i)=>rows.reduce((s,r)=>s+(r[i]||'').length,0));qi=len.indexOf(Math.max(...len));ai=-1}
+  if(ai<0)ai=qi+1;
+  const seen=new Set(),list=[];let rep=0,blank=0;
+  for(const r of rows){const q=r[qi],a=r[ai]||'';if(!q)continue;const k=q.toUpperCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();if(seen.has(k)){rep++;continue}seen.add(k);if(!a)blank++;list.push([q,a])}
+  return{list,rep,blank};
+}
+
+/* ---------- board ---------- */
+function shape(n){let b=null;for(let c=5;c<=10;c++){const r=Math.ceil(n/c),s=(r*c-n)*.5+Math.abs(Math.log(c/r/1.15))*4;if(!b||s<b.s)b={s,c,r}}return b}
+const at=(n,B)=>{const r=Math.floor((n-1)/B.cols),k=(n-1)%B.cols;return[r%2?B.cols-1-k:k,B.rows-1-r]};
+const ctr=(n,B)=>{const[x,y]=at(n,B);return[(x+.55)*C,(y+.58)*C]};
+const numAt=(x,row,B)=>row*B.cols+1+(row%2?B.cols-1-x:x);
+function segDist(a,b,c,d){
+  const pt=(p,u,v)=>{const dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((p[0]-u[0])*dx+(p[1]-u[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(p[0]-u[0]-t*dx,p[1]-u[1]-t*dy)};
+  const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  if(o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0)return 0;
+  return Math.min(pt(a,c,d),pt(b,c,d),pt(c,a,b),pt(d,a,b));
+}
+function makeBoard(n){
+  const s=shape(n),B={n,cols:s.c,rows:s.r,ladders:[],snakes:[]},fr=[.65,.46,.36,.3,.24,.2,.16];
+  let want=Math.max(2,Math.min(7,Math.round(n/14)));
+  for(;want>0;want--){
+    let best=null;
+    for(let t=0;t<260;t++){
+      const used=new Set([1,n]),it=[];let ok=true;
+      const todo=[];for(let i=0;i<want;i++)for(const k of'SL')todo.push([k,Math.max(1,Math.round((s.r-1)*fr[i])),i]);
+      for(const[k,d,i]of todo){let done=false;
+        for(let a=0;a<90&&!done;a++){
+          const r=(k==='S'&&i===0)?s.r-1-d-(a>45?1:0):rnd(s.r-d);if(r<0)continue;
+          const x=rnd(s.c),x2=x+rnd(7)-3;if(x2<0||x2>=s.c)continue;
+          const lo=numAt(x,r,B),hi=numAt(x2,r+d,B);
+          if(hi>=n||used.has(lo)||used.has(hi))continue;
+          const p=ctr(lo,B),q=ctr(hi,B);
+          if(it.some(o=>segDist(p,q,o.p,o.q)<(k==='L'&&o.k==='L'?.9:.98)*C))continue;
+          it.push({k,lo,hi,p,q});used.add(lo);used.add(hi);done=true}
+        if(!done){ok=false;break}}
+      if(!ok)continue;
+      const occ=new Set();for(const o of it)for(const u of[0,.33,.66,1])occ.add(Math.floor((o.p[0]+(o.q[0]-o.p[0])*u)/150)+','+Math.floor((o.p[1]+(o.q[1]-o.p[1])*u)/150));
+      if(!best||occ.size>best.sc)best={sc:occ.size,it};
+    }
+    if(best){for(const o of best.it)o.k==='L'?B.ladders.push([o.lo,o.hi]):B.snakes.push([o.hi,o.lo]);return B}
+  }
+  return B;
+}
+const f1=v=>Math.round(v*10)/10;
+function snakePts(h,t,B,flip){
+  const a=ctr(h,B),b=ctr(t,B),d=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.round(d/C/1.75*2)/2),u=[(b[0]-a[0])/d,(b[1]-a[1])/d],N=Math.round(16+d/10),m=[];
+  for(let i=0;i<=N;i++){const s=i/N;let e=Math.min(1,s*4,(1-s)*4);e=e*e*(3-2*e);const o=Math.min(.2,d/C*.07)*C*Math.sin(2*Math.PI*k*s)*e*flip;m.push([a[0]+u[0]*d*s-u[1]*o,a[1]+u[1]*d*s+u[0]*o])}
+  return m;
+}
+function drawSnake(h,t,B,i){
+  const m=snakePts(h,t,B,i%2?1:-1),N=m.length-1,[c1,c2]=[['#7cc4ff','#0b2a66'],['#e9f5ff','#2f7de0'],['#35a0f5','#ffffff']][i%3];
+  const nr=m.map((_,j)=>{const p=m[Math.max(0,j-1)],q=m[Math.min(N,j+1)],L=Math.hypot(q[0]-p[0],q[1]-p[1]);return[-(q[1]-p[1])/L,(q[0]-p[0])/L]});
+  const w=m.map((_,j)=>{const s=j/N;return .15*C*(s<.5?.8+.2*Math.min(1,s*6):.16+.84*(1-((s-.5)/.5)**1.7))});
+  const P=(j,k)=>[f1(m[j][0]+nr[j][0]*w[j]*k),f1(m[j][1]+nr[j][1]*w[j]*k)],body=[];
+  for(let j=0;j<=N;j++)body.push(P(j,1));for(let j=N;j>=0;j--)body.push(P(j,-1));
+  const d='M'+body.map(p=>p.join(' ')).join('L')+'Z';let pat='';
+  for(let j=3;j<N-2;j+=2){if(i%3===1){if(j%4===3)pat+='M'+[P(j,.95),P(j+1,.95),P(j+1,-.95),P(j,-.95)].map(p=>p.join(' ')).join('L')+'Z'}else if(j%4===3)pat+='M'+[P(j-1,0),P(j,.62),P(j+1,0),P(j,-.62)].map(p=>p.join(' ')).join('L')+'Z'}
+  const g=Math.atan2(m[0][1]-m[2][1],m[0][0]-m[2][0])*180/Math.PI;
+  return`<g><path d="${d}" transform="translate(3 5)" fill="#071d49" opacity=".45"/><path d="${d}" fill="${c1}" stroke="#071d49" stroke-width="2.8" stroke-linejoin="round"/><path d="${pat}" fill="${c2}"/><g transform="translate(${f1(m[0][0])} ${f1(m[0][1])}) rotate(${f1(g)})"><path d="M15 0H24M24 0l5-3.500M24 0l5 3.500" stroke="#ff6b6b" stroke-width="2.600" fill="none" stroke-linecap="round"/><path d="M-13 0C-13-13-2-15.500 6-13.500C15-11 19-6 19 0C19 6 15 11 6 13.500C-2 15.500-13 13-13 0Z" fill="${c1}" stroke="#071d49" stroke-width="2.800"/><circle cx="4" cy="-7.500" r="5.400" fill="#fff" stroke="#071d49" stroke-width="1.600"/><circle cx="4" cy="7.500" r="5.400" fill="#fff" stroke="#071d49" stroke-width="1.600"/><circle cx="6" cy="-7" r="2.600" fill="#071d49"/><circle cx="6" cy="7" r="2.600" fill="#071d49"/></g></g>`;
+}
+function drawLadder(a,b,B){
+  const p=ctr(a,B),q=ctr(b,B),d=Math.hypot(q[0]-p[0],q[1]-p[1]),u=[(q[0]-p[0])/d,(q[1]-p[1])/d],X=(t,k)=>f1(p[0]+u[0]*t-u[1]*13*k)+' '+f1(p[1]+u[1]*t+u[0]*13*k),k=Math.max(2,Math.round(d/19));let r='';
+  for(let i=0;i<k;i++)r+=`M${X(d*(i+.5)/k,-1)}L${X(d*(i+.5)/k,1)}`;
+  const s=`M${X(-8,-1)}L${X(d+8,-1)}M${X(-8,1)}L${X(d+8,1)}`;
+  return`<g fill="none" stroke-linecap="round"><path d="${s+r}" transform="translate(3 5)" stroke="#071d49" stroke-width="8" opacity=".45"/><path d="${r}" stroke="#071d49" stroke-width="8.500"/><path d="${r}" stroke="#ffc72c" stroke-width="4.600"/><path d="${s}" stroke="#071d49" stroke-width="10.500"/><path d="${s}" stroke="#ffc72c" stroke-width="6.600"/><path d="${s}" stroke="#fff0b8" stroke-width="1.800"/></g>`;
+}
+const svg=$('board');
+function drawBoard(B){
+  const W=B.cols*C,H=B.rows*C,tone=n=>{if(n===1||n===B.n)return'#ffc72c';const[x,y]=at(n,B);return(x+y)%2?'#12377f':'#1f52b3'};
+  svg.setAttribute('viewBox',`-14 -14 ${W+28} ${H+28}`);$('stage').style.setProperty('--ar',(W+60)/(H+60));
+  let s=`<rect x="-13" y="-13" width="${W+26}" height="${H+26}" rx="15" fill="#ffc72c"/><rect x="-7" y="-7" width="${W+14}" height="${H+14}" rx="9" fill="#071d49"/>`;
+  for(let n=1;n<=B.n;n++){const[x,y]=at(n,B);s+=`<rect x="${x*C+.5}" y="${y*C+.5}" width="${C-1}" height="${C-1}" rx="4" fill="${tone(n)}"/>`}
+  for(const[a,b]of B.ladders)s+=drawLadder(a,b,B);
+  B.snakes.forEach(([h,t],i)=>s+=drawSnake(h,t,B,i));
+  for(let n=1;n<=B.n;n++){const[x,y]=at(n,B),e=n===1||n===B.n;s+=`<text x="${x*C+6}" y="${y*C+19}" font-family="Lilita One,Arial Black,sans-serif" font-size="17" fill="${e?'#071d49':'#fff'}" stroke="${tone(n)}" stroke-width="4.500" stroke-linejoin="round" paint-order="stroke">${n}</text>`;if(e)s+=`<text x="${x*C+(n===1?64:35)}" y="${y*C+(n===1?19:62)}" text-anchor="${n===1?'end':'middle'}" font-family="Lilita One,Arial Black,sans-serif" font-size="16" fill="#071d49">${n===1?'Start':'Finish'}</text>`}
+  svg.innerHTML=s+'<g id="pawns"></g>';
+}
+const pawn=(i,on)=>`<ellipse cx="1" cy="17" rx="15" ry="5" fill="#071d49" opacity=".5"/>${on?'<circle cy="-2" r="25" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 5"/>':''}<path d="M-14 16C-14 8-7 6-6-4A10.500 10.500 0 1 1 6-4C7 6 14 8 14 16Z" fill="${COL[i]}" stroke="#071d49" stroke-width="3.200" stroke-linejoin="round"/><text y="13" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="14" fill="#071d49">${i+1}</text>`;
+function spots(pos,B){
+  const by={};pos.forEach((p,i)=>(by[p]??=[]).push(i));
+  return pos.map((p,i)=>{const[x,y]=at(p,B),g=by[p],k=g.indexOf(i),m=g.length;if(m===1)return[x*C+36,y*C+40,1.15];const cols=m<3?2:3,r=Math.floor(k/cols),nr=Math.ceil(m/cols);return[x*C+C*((k%cols)+.5)/cols*.94+2,y*C+(nr===1?44:34+r*22),m<3?.86:nr===1?.64:.5]});
+}
+const put=(g,[x,y,s])=>g.setAttribute('transform',`translate(${f1(x)} ${f1(y)}) scale(${s})`);
+function drawPawns(pos,B,turn){const s=spots(pos,B),order=pos.map((_,i)=>i).sort((a,b)=>(a===turn)-(b===turn));$('pawns').innerHTML=order.map(i=>`<g data-i="${i}" transform="translate(${f1(s[i][0])} ${f1(s[i][1])}) scale(${s[i][2]})">${pawn(i,i===turn)}</g>`).join('')}
+
+/* ---------- saved state: S settings, G game, P pile ---------- */
+let S,G,P,view='setup',busy=false,run=0,info='';
+const list=()=>S.custom||[];
+const newPile=()=>({o:shuffle(list().map((_,i)=>i)),i:0});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,G,P,view}))}catch(e){}};
+function draw(){if(P.i>=P.o.length){const last=P.o[P.o.length-1];P=newPile();if(P.o.length>1&&P.o[0]===last)P.o.push(P.o.shift())}return P.o[P.i++]}
+
+/* ---------- setup ---------- */
+let estT;
+function estimate(){
+  const B=S.board,J=Object.fromEntries([...B.ladders,...B.snakes]),T=S.teams.length,r=[];
+  for(let k=0;k<300;k++){const p=Array(T).fill(1);let q=0;while(q<9000){const t=q++%T;if(Math.random()<.7){p[t]+=1+rnd(6);if(p[t]>=B.n)break;p[t]=J[p[t]]||p[t]}else if(S.back)p[t]=Math.max(1,p[t]-1)}r.push(q)}
+  r.sort((a,b)=>a-b);const m=Math.max(5,Math.round(r[150]/5)*5);$('est').textContent=`About ${m} questions to finish, if teams get 7 out of 10 right.`;
+}
+function setupView(){
+  $('n').value=$('nr').value=S.board.n;$('wr'+S.back).checked=true;
+  $('teams').innerHTML=S.teams.map((t,i)=>`<div class="row"><span class="swatch" style="background:${COL[i]}">${i+1}</span><input type="text" id="t${i}" data-t="${i}" maxlength="24" aria-label="Name of team ${i+1}" value="${esc(t)}">${S.teams.length>2?`<button class="btn sq" type="button" data-x="${i}" aria-label="Remove team ${i+1}">×</button>`:''}</div>`).join('');
+  $('addt').hidden=S.teams.length>=6;qView();drawBoard(S.board);drawPawns(S.teams.map(()=>1),S.board,-1);
+  $('back').hidden=!(G&&G.phase!=='over'&&list().length);clearTimeout(estT);estT=setTimeout(estimate,60);
+}
+function qView(){const n=list().length,l=P.o.length-P.i;$('qinfo').textContent=(info?info+' ':'')+(n?`${n} question${n===1?'':'s'} ready${l<n?`, ${l} not used yet`:''}.`:'No questions yet. Paste your list to start.');$('qopen').hidden=!n;if(!n){$('qedit').hidden=false;$('qopen').setAttribute('aria-expanded',true)}$('qmix').hidden=l>=n}
+function setN(v,fix){v=Math.round(+v);if(!(v>=20&&v<=100)){if(!fix)return;v=Math.max(20,Math.min(100,v||50))}if(v!==S.board.n)S.board=makeBoard(v);setupView();save()}
+$('n').addEventListener('input',e=>{const v=+e.target.value;if(v>=20&&v<=100)setN(v)});
+$('n').addEventListener('change',e=>setN(e.target.value,true));
+$('nr').addEventListener('input',e=>setN(e.target.value));
+$('mix').onclick=()=>{S.board=makeBoard(S.board.n);setupView();save()};
+$('teams').addEventListener('input',e=>{if(e.target.dataset.t){S.teams[+e.target.dataset.t]=e.target.value;save()}});
+$('teams').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){S.teams.splice(+b.dataset.x,1);setupView();save()}});
+$('addt').onclick=()=>{S.teams.push('Team '+(S.teams.length+1));setupView();save();$('t'+(S.teams.length-1)).select()};
+for(const k of[0,1])$('wr'+k).onchange=()=>{S.back=k;estimate();save()};
+const openQ=o=>{$('qedit').hidden=!o;$('qopen').setAttribute('aria-expanded',o);if(o)$('qpaste').focus()};
+$('qopen').onclick=()=>openQ($('qedit').hidden);
+$('quse').onclick=()=>{const r=parse($('qpaste').value);if(!r.list.length){info='No questions found in that text, so the list has not changed.';qView();$('qpaste').focus();return}
+  S.custom=r.list;P=newPile();info=[r.rep?`${r.rep} repeated question${r.rep>1?'s':''} left out.`:'',r.blank?`${r.blank} without an answer.`:''].filter(Boolean).join(' ');$('qpaste').value='';openQ(false);qView();save()};
+$('qmix').onclick=()=>{P=newPile();info='';qView();save()};
+$('setup').addEventListener('submit',e=>{e.preventDefault();if(!list().length){if($('qpaste').value.trim())$('quse').click();if(!list().length){info='';qView();$('qpaste').scrollIntoView({block:'center'});$('qpaste').focus();return}}setN($('n').value,true);S.teams=S.teams.map((t,i)=>t.trim()||'Team '+(i+1));newGame()});
+$('back').onclick=()=>go('play');
+function newGame(){G={board:S.board,teams:[...S.teams],back:S.back,pos:S.teams.map(()=>1),turn:0,phase:'ready',q:null,note:'',die:6,h:[]};go('play')}
+
+/* ---------- play ---------- */
+function go(v){run++;busy=false;view=v;$('setup').hidden=v!=='setup';$('play').hidden=v!=='play';if(v==='setup'){$('card').hidden=$('win').hidden=true;$('stage').classList.remove('q');setupView()}else{drawBoard(G.board);playView()}save()}
+const pips=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+function drawDie(n){$('die').innerHTML=`<rect x="7" y="11" width="88" height="86" rx="20" fill="#071d49"/><rect x="5" y="5" width="86" height="86" rx="19" fill="#fff" stroke="#071d49" stroke-width="5"/>`+pips[n].map(p=>`<circle cx="${24+p%3*24}" cy="${24+Math.floor(p/3)*24}" r="8.500" fill="#1b4aa3"/>`).join('');$('die').setAttribute('aria-label','Dice showing '+n)}
+function fit(){const b=$('qbox'),t=$('qtext');if($('card').hidden)return;let lo=14,hi=Math.min(92,Math.max(30,innerWidth*.048));const cs=getComputedStyle(b),H=b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);for(let i=0;i<9;i++){const m=(lo+hi)/2;t.style.fontSize=m+'px';t.offsetHeight<=H?lo=m:hi=m}t.style.fontSize=lo+'px'}
+function playView(){
+  const ph=G.phase,name=G.teams[G.turn];
+  $('score').innerHTML=G.teams.map((t,i)=>`<li class="${i===G.turn?'on':''}"${i===G.turn?' aria-current="true"':''}><span class="swatch" style="background:${COL[i]}">${i+1}</span><span>${esc(t)}</span><span>Box ${G.pos[i]}</span></li>`).join('');
+  $('note').textContent=G.note;$('turn').textContent=ph==='over'?`${name} wins!`:ph==='dice'?`${name}, roll!`:`${name}’s turn`;
+  document.querySelectorAll('[data-p]').forEach(e=>e.hidden=e.dataset.p!==ph);
+  const q=G.q,open=ph==='question'||ph==='answer';$('card').hidden=!open;$('stage').classList.toggle('q',open);
+  if(open){$('cardsw').textContent=G.turn+1;$('cardsw').style.background=COL[G.turn];$('cardteam').textContent=name;$('qtext').textContent=q[0];$('abox').hidden=ph!=='answer';$('atext').textContent=q[1]||'No answer in your list. The host decides.';fit()}
+  $('win').hidden=ph!=='over';$('wintext').textContent=name+' wins!';
+  drawPawns(G.pos,G.board,ph==='over'?-1:G.turn);drawDie(G.die);$('undo').disabled=false;
+  $('left').textContent=`${P.o.length-P.i} questions left`;
+}
+const snap=()=>{const{pos,turn,phase,q,note,die}=G;G.h.push({pos:[...pos],turn,phase,q,note,die});if(G.h.length>60)G.h.shift()};
+const step=fn=>{if(busy)return;snap();fn();save();playView()};
+const focusMain=()=>{const b=document.querySelector('[data-p]:not([hidden]) .big');if(b&&innerWidth>860)b.focus({preventScroll:true})};
+const pass=()=>{G.turn=(G.turn+1)%G.teams.length;G.phase='ready';G.q=null};
+$('show').onclick=()=>{if(G.phase==='ready'){step(()=>{G.q=list()[draw()];G.phase='question';G.note=''});focusMain()}};
+$('swap').onclick=()=>{if(G.phase==='question')step(()=>{G.q=list()[draw()]})};
+$('reveal').onclick=()=>{if(G.phase==='question')step(()=>{G.phase='answer'})};
+$('right').onclick=()=>{if(G.phase==='answer'){step(()=>{G.phase='dice';G.note='Right answer!'});focusMain()}};
+$('wrong').onclick=()=>{if(G.phase==='answer'){step(()=>{const t=G.turn,p=G.pos[t];if(G.back)G.pos[t]=Math.max(1,p-1);G.note=G.pos[t]<p?`${G.teams[t]} went back to box ${G.pos[t]}.`:`${G.teams[t]} stays on box ${p}.`;pass()});focusMain()}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function tween(g,pts,ms,sc){return new Promise(res=>{
+  if(document.hidden||calm.matches){put(g,[...pts[pts.length-1],sc]);return setTimeout(res,calm.matches?250:0)}
+  const t0=performance.now(),me=run;const f=now=>{if(me!==run)return res();let u=Math.min(1,Math.max(0,(now-t0)/ms));const x=u*(pts.length-1),i=Math.min(pts.length-2,Math.floor(x)),r=x-i;put(g,[pts[i][0]+(pts[i+1][0]-pts[i][0])*r,pts[i][1]+(pts[i+1][1]-pts[i][1])*r,sc]);u<1?requestAnimationFrame(f):res()};requestAnimationFrame(f);setTimeout(res,ms+400)})}
+async function move(n,spin){
+  if(busy||G.phase!=='dice')return;snap();busy=true;const me=++run,B=G.board,t=G.turn,name=G.teams[t],from=G.pos[t],land=Math.min(B.n,from+n);
+  const up=B.ladders.find(l=>l[0]===land),si=B.snakes.findIndex(s=>s[0]===land),end=up?up[1]:si>=0?B.snakes[si][1]:land,before=[...G.pos];
+  /* the result is saved first, so a refresh in mid-move loses nothing */
+  G.pos[t]=end;G.die=n;G.note=`${name} rolled ${n} and `+(up?`climbed the ladder to box ${end}.`:si>=0?`slid down the snake to box ${end}.`:land===B.n?`reached box ${end}!`:`moved to box ${end}.`);
+  if(end===B.n){G.phase='over';G.q=null}else pass();save();
+  document.querySelectorAll('[data-p=dice] button').forEach(b=>b.disabled=true);$('undo').disabled=true;
+  const done=()=>document.querySelectorAll('[data-p=dice] button').forEach(b=>b.disabled=false);
+  if(spin&&!calm.matches){$('die').classList.add('go');for(let i=0;i<9;i++){drawDie(1+rnd(6));await wait(90);if(me!==run)break}$('die').classList.remove('go')}
+  if(me!==run)return done();
+  drawDie(n);$('note').textContent=`${name} rolled ${n}.`;await wait(spin?500:150);
+  if(innerWidth<=860)$('stage').scrollIntoView({block:'nearest'});
+  const g=$('pawns').querySelector(`[data-i="${t}"]`),cell=k=>{const[x,y]=at(k,B);return[x*C+36,y*C+40]};
+  if(g&&me===run){const s0=spots(before,B)[t];let p=[s0[0],s0[1]];
+    for(let k=from+1;k<=land&&me===run;k++){const q=cell(k);await tween(g,[p,[(p[0]+q[0])/2,(p[1]+q[1])/2-16],q],270,1.15);p=q}
+    if(end!==land&&me===run){$('note').textContent=up?'A ladder! Up you go.':'A snake! Down you go.';await wait(550);await tween(g,up?[p,cell(end)]:[p,...snakePts(land,end,B,si%2?1:-1),cell(end)],up?1000:1300,1.15)}
+    await wait(300)}
+  done();if(me!==run)return;busy=false;playView();focusMain();
+}
+$('roll').onclick=()=>move(1+rnd(6),true);
+document.querySelector('.six').innerHTML=[1,2,3,4,5,6].map(n=>`<button class="btn" data-d="${n}">${n}</button>`).join('');
+document.querySelector('.six').onclick=e=>{const b=e.target.closest('[data-d]');if(b)move(+b.dataset.d,false)};
+$('undo').onclick=()=>{if(busy)return;const s=G.h.pop();if(!s){$('note').textContent='Nothing to undo yet.';return}Object.assign(G,s);save();playView()};
+$('newg').onclick=()=>go('setup');
+$('again').onclick=()=>newGame();
+if(document.fullscreenEnabled){$('full').hidden=false;$('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true})};document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen')}
+document.addEventListener('keydown',e=>{if(view!=='play'||busy||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  if(G.phase==='dice'&&/^[1-6]$/.test(e.key))return move(+e.key,false);
+  if(e.key===' '&&!e.target.closest('button,input,textarea')){const b=document.querySelector('[data-p]:not([hidden]) .big');if(b&&G.phase!=='answer'&&G.phase!=='over'){e.preventDefault();b.click()}}});
+const ro=new ResizeObserver(()=>fit());ro.observe($('qbox'));document.fonts?.ready.then(()=>fit());
+
+function boot(d){
+  let o=d&&d.S?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  S=o?.S?.board?o.S:{board:makeBoard(48),teams:['Team 1','Team 2','Team 3'],back:0,custom:null};
+  G=o?.G||null;P=o?.P?.o?.length===list().length?o.P:newPile();
+  go(G&&o.view==='play'&&list().length?'play':'setup');
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,G,P,view}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
