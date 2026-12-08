@@ -32,6 +32,8 @@ button,input,textarea{font:inherit;color:inherit}
 #board{display:block;width:100%;height:100%}
 #card{position:absolute;inset:clamp(10px,1.6vw,28px);background:#fff;border:clamp(6px,.7vw,12px) solid var(--gold);border-radius:24px;display:flex;flex-direction:column;overflow:hidden}
 #card header{display:flex;align-items:center;gap:14px;padding:clamp(10px,1.3vw,22px) clamp(16px,2.4vw,44px) 0;font:400 clamp(20px,2.1vw,38px)/1.1 var(--disp)}
+#cardteam{overflow-wrap:anywhere}
+#qnum{flex:none;margin-left:auto;background:var(--gold);border-radius:14px;padding:.22em .6em .26em;font-size:1.15em;white-space:nowrap}
 #qbox{flex:1 1 0;min-height:0;display:flex;align-items:center;padding:clamp(8px,1.2vw,22px) clamp(16px,2.4vw,44px);overflow:hidden}
 #qtext{width:100%;font-weight:800;line-height:1.24;text-wrap:pretty;overflow-wrap:anywhere}
 #abox{background:var(--navy);color:var(--gold);padding:clamp(10px,1.5vw,28px) clamp(16px,2.4vw,44px);display:grid;gap:2px}
@@ -47,7 +49,7 @@ button,input,textarea{font:inherit;color:inherit}
 <section id="stage" aria-label="Game board">
   <svg id="board" role="img" aria-label="Snakes and ladders board"></svg>
   <div id="card" hidden>
-    <header><span class="swatch" id="cardsw"></span><span id="cardteam"></span></header>
+    <header><span class="swatch" id="cardsw"></span><span id="cardteam"></span><span id="qnum"></span></header>
     <div id="qbox"><div id="qtext" aria-live="polite"></div></div>
     <div id="abox" hidden><span>Answer</span><div id="atext" aria-live="polite"></div></div>
   </div>
@@ -127,7 +129,7 @@ textarea{min-height:150px;resize:vertical;font-size:16px}
       <div class="field">
         <b>Questions</b><p id="qinfo" aria-live="polite"></p>
         <div class="row" style="flex-wrap:wrap"><button class="btn" type="button" id="qopen" aria-expanded="false">Paste a new list</button><button class="btn" type="button" id="qmix" hidden>Put all back in the pile</button></div>
-        <div id="qedit" class="field" hidden><label for="qpaste" style="font-size:17px">Copy the rows from your spreadsheet, headings included, and paste them here. Or type one per line: question | answer</label><textarea id="qpaste" spellcheck="false"></textarea><button class="btn" type="button" id="quse">Use this list</button></div>
+        <div id="qedit" class="field" hidden><label for="qpaste" style="font-size:17px">Paste three columns from your spreadsheet: count, question, answer</label><textarea id="qpaste" spellcheck="false" placeholder="1, Your first question?, Its answer"></textarea><button class="btn" type="button" id="quse">Use this list</button></div>
       </div>
     </div>
     <div class="foot"><button class="btn big" id="start">Start game</button><button class="btn" type="button" id="back" style="width:100%" hidden>Back to the current game</button></div>
@@ -157,30 +159,40 @@ const KEY='snl-quiz-v1',C=70,COL=['#ff6b6b','#ffffff','#4ade80','#ff9d3c','#ff9e
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ---------- questions ---------- */
-function cells(t){
+function cells(t,sep='\t'){
   t=t.replace(/\r\n?/g,'\n').replace(/^﻿/,'');
-  const plain=()=>t.split('\n').map(l=>l.split('\t'));
+  const plain=()=>t.split('\n').map(l=>l.split(sep));
   const out=[];let r=[],f='',q=false;
   for(let i=0;i<t.length;i++){const c=t[i];
     if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
     else if(c==='"'&&f==='')q=true;
-    else if(c==='\t'){r.push(f);f=''}
+    else if(c===sep){r.push(f);f=''}
     else if(c==='\n'){r.push(f);out.push(r);r=[];f=''}
     else f+=c}
   if(q)return plain();
   r.push(f);out.push(r);return out;
 }
+/* one typed line: "1, question, answer" or "1 | question | answer"; commas inside the question are fine */
+function typed(l){
+  if(l.includes('|')){const p=l.split('|');return/^\s*\d+\s*$/.test(p[0])?[p[0],p[1]||'',p.slice(2).join('|')]:['',p.slice(0,-1).join('|'),p[p.length-1]]}
+  if(/^\s*"?count"?\s*,/i.test(l))return l.replace(/"/g,'').split(',');
+  const m=l.match(/^\s*"?(\d+)"?\s*,\s*(.*)$/),n=m?m[1]:'',t=m?m[2]:l,f=cells(t,',')[0],bare=x=>x.trim().replace(/^"([\s\S]*)"$/,'$1').replace(/""/g,'"');
+  if(f.length===2&&!(/\?\s*$/.test(f[1])&&!/\?\s*$/.test(f[0]))&&(m||/\?\s*$/.test(f[0])))return[n,f[0],f[1]];
+  const k=t.match(/^([\s\S]*\?["”]?)\s*,([\s\S]*)$/);if(k)return[n,bare(k[1]),bare(k[2])];
+  const i=m&&!/\?["”]?\s*$/.test(t)?t.lastIndexOf(','):-1;return i<0?[n,bare(t),'']:[n,bare(t.slice(0,i)),bare(t.slice(i+1))];
+}
 function parse(t){
   const clean=s=>(s||'').replace(/\s+/g,' ').trim();
-  let rows=cells(t).map(r=>r.map(clean)).filter(r=>r.some(Boolean));
-  if(!rows.some(r=>r.length>1))rows=rows.map(r=>{const i=r[0].lastIndexOf('|');return i<0?[r[0],'']:[clean(r[0].slice(0,i)),clean(r[0].slice(i+1))]});
+  let rows=t.includes('\t')?cells(t):t.split(/\r\n?|\n/).filter(l=>l.trim()).map(typed);
+  rows=rows.map(r=>r.map(clean)).filter(r=>r.some(Boolean));
   if(!rows.length)return{list:[],rep:0,blank:0};
-  const h=rows[0];let qi=h.findIndex(x=>/^(questions?|tanong|mga tanong)$/i.test(x)),ai=h.findIndex(x=>/^((correct |tamang )?(answers?|sagot))$/i.test(x));
+  const h=rows[0];let qi=h.findIndex(x=>/^(questions?|tanong|mga tanong)$/i.test(x)),ai=h.findIndex(x=>/^((correct |tamang )?(answers?|sagot))$/i.test(x)),ci=h.findIndex(x=>/^(count|no\.?|number|num|#|bilang)$/i.test(x));
   if(qi>=0)rows=rows.slice(1);
-  else{const w=Math.max(...rows.map(r=>r.length)),len=[...Array(w)].map((_,i)=>rows.reduce((s,r)=>s+(r[i]||'').length,0));qi=len.indexOf(Math.max(...len));ai=-1}
+  else{const w=Math.max(...rows.map(r=>r.length)),len=[...Array(w)].map((_,i)=>rows.reduce((s,r)=>s+(r[i]||'').length,0));qi=len.indexOf(Math.max(...len));ai=ci=-1}
   if(ai<0)ai=qi+1;
+  if(ci<0)for(let i=0;i<qi&&ci<0;i++){const v=rows.map(r=>r[i]).filter(Boolean);if(v.length&&v.every(x=>/^\d+$/.test(x)))ci=i}
   const seen=new Set(),list=[];let rep=0,blank=0;
-  for(const r of rows){const q=r[qi],a=r[ai]||'';if(!q)continue;const k=q.toUpperCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();if(seen.has(k)){rep++;continue}seen.add(k);if(!a)blank++;list.push([q,a])}
+  for(const[i,r]of rows.entries()){const q=r[qi],a=r[ai]||'';if(!q)continue;const k=q.toUpperCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();if(seen.has(k)){rep++;continue}seen.add(k);if(!a)blank++;list.push([q,a,(ci>=0&&r[ci])||String(i+1)])}
   return{list,rep,blank};
 }
 
@@ -313,7 +325,7 @@ function playView(){
   $('note').textContent=G.note;$('turn').textContent=ph==='over'?`${name} wins!`:ph==='dice'?`${name}, roll!`:`${name}’s turn`;
   document.querySelectorAll('[data-p]').forEach(e=>e.hidden=e.dataset.p!==ph);
   const q=G.q,open=ph==='question'||ph==='answer';$('card').hidden=!open;$('stage').classList.toggle('q',open);
-  if(open){$('cardsw').textContent=G.turn+1;$('cardsw').style.background=COL[G.turn];$('cardteam').textContent=name;$('qtext').textContent=q[0];$('abox').hidden=ph!=='answer';$('atext').textContent=q[1]||'No answer in your list. The host decides.';fit()}
+  if(open){$('cardsw').textContent=G.turn+1;$('cardsw').style.background=COL[G.turn];$('cardteam').textContent=name;$('qnum').textContent='Question '+q[2];$('qnum').hidden=!q[2];$('qtext').textContent=q[0];$('abox').hidden=ph!=='answer';$('atext').textContent=q[1]||'No answer in your list. The host decides.';fit()}
   $('win').hidden=ph!=='over';$('wintext').textContent=name+' wins!';
   drawPawns(G.pos,G.board,ph==='over'?-1:G.turn);drawDie(G.die);$('undo').disabled=false;
   $('left').textContent=`${P.o.length-P.i} questions left`;
@@ -365,6 +377,7 @@ const ro=new ResizeObserver(()=>fit());ro.observe($('qbox'));document.fonts?.rea
 function boot(d){
   let o=d&&d.S?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   S=o?.S?.board?o.S:{board:makeBoard(48),teams:['Team 1','Team 2','Team 3'],back:0,custom:null};
+  S.custom=S.custom?.map((q,i)=>[q[0],q[1],q[2]||String(i+1)])||null;
   G=o?.G||null;P=o?.P?.o?.length===list().length?o.P:newPile();
   go(G&&o.view==='play'&&list().length?'play':'setup');
 }

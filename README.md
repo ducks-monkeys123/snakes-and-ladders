@@ -2,7 +2,7 @@
 
 A snakes and ladders game for teams, played on one shared screen with a host.
 
-1. Paste your list of questions and answers. Copy the rows from a spreadsheet, headings included, or type one per line: `question | answer`.
+1. Paste your list as three columns: **count, question, answer**. Copy them from a spreadsheet, with or without headings. The count is shown with the question.
 2. Choose the number of boxes (20 to 100) and name the teams.
 3. A team gets a question from the shuffled pile and answers out loud.
 4. The host reveals the answer and taps **Right** or **Wrong**.
